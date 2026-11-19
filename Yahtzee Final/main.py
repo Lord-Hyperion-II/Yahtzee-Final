@@ -31,7 +31,6 @@ def turn(dice, card):
                 break
             else:
                 parts = hold.split()
-                print(parts)
                 if parts and all(x in ['1', '2', '3', '4', '5'] for x in parts):
                     keep_indices = [int(x) -1 for x in hold.split() if x in ["1", "2", "3", "4", "5"]]
                     dice.roll(keep_indices)

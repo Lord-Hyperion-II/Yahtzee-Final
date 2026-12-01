@@ -13,7 +13,7 @@ def play_game():
 
 def turn(dice, card):
     print(card.get_open_categories())
-    print("First roll:")
+    print("Roll 1:")
     dice.roll()
     print(dice.values)
 
@@ -38,17 +38,16 @@ def turn(dice, card):
                 else:
                     print("Invalid input. Enter positions 1-5")
 
-        if hold == "finish":
+        if hold.strip().lower() == "finish":
             break
 
         print(f"Roll {reroll + 2}: {dice.values}")
 
-    print("Final result. assign points\n", card.get_open_categories())
     assign_points(dice, card)
 
 
 def assign_points(dice, card):
-    print("Where would you like to assign your points?")
+    
     print(card.get_open_categories())
     while True:
         choice = input("where would you like to assign your points? ").strip().lower().replace(" ", "_")

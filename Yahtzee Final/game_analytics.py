@@ -3,28 +3,80 @@ from dice import Dice
 from scorecard import Scorecard, calculate_score
 from simulator import best_hold
 
-dice = Dice()
-card = Scorecard()
-round_5_score = 0
 num_sims = 300
 
-for round_num in range(1, 14):
-    open_categories = card.get_open_categories()
-    dice.roll()
-    for i in range(2):
-        seq_result = best_hold(dice.values, open_categories, num_sims, multiprocessing=False)
-        if len(keep_indices) == 5:
-            break
-        else:
-            dice.roll(keep_indices)
-    best_play = max(open_categories, key=lambda category: calculate_score(category, dice.values))
-    card.record_score(best_play, dice.values)
-    if round_num == 5:
-        round_5_score = card.total_score()
+def simulate_bot_game(num_sims = 300):
 
-with open(filename, mode='w', newLine=" ") as f:
-    writer = csv.writer(f)
-    writer.writerow(["round_5_score", "Final_Score"])
-    for i in rance(num_sims):
-        r5, final = simulate_bot_game(num_sims=300)
-        writer.writerow([r5, final])
+    #Setup new dice bup and empty scorecard for each sim
+    dice = Dice()
+    card = Scorecard()
+    round_5_score = 0
+
+    for round_num in range(1, 14):
+        open_categories = card.get_open_categories()
+        dice.roll()
+
+        #Up to 2 rerolles based on the Monte Carlo sim
+        for roll in range(2):
+            keep_indices, roll = best_hold(dice.values, open_categories, num_sims, multiprocessing=False)
+            if len(keep_indices) == 5:
+                break
+            else:
+                dice.roll(keep_indices)
+
+        #Picking open catagory that gives the most points on the final roll
+        best_play = max(open_categories, key=lambda category: calculate_score(category, dice.values))
+        card.record_score(best_play, dice.values)
+
+        #Record the mid game score at round 5 as data for predictive regression 
+        if round_num == 5:
+            round_5_score = card.total_score()
+
+    return round_5_score, card.total_score()
+
+def generate_dataset(num_games=100, filename="yahtzee_data.csv"):
+    #Running multiple bot games and save round 5 and final scores to .cvs file
+    with open(filename, mode='w', newline="") as f:
+        writer = csv.writer(f)
+        writer.writerow(["round_5_score", "Final_Score"])
+        for i in range(num_games):
+            r5, final = simulate_bot_game(num_sims=300)
+            writer.writerow([r5, final])
+
+def run_linear_regression(filename="yahtzee_data.csv"):
+    x_list, y_list = [], []
+
+    #Read the saves .csv file data into lists for formule
+    with open(filename, mode='r') as f:
+        reader = csv.reader(f)
+        next(reader)
+        for row in reader:
+            x_list.append(float(row[0]))
+            y_list.append(float(row[1]))
+
+    x = np.array(x_list)
+    y = np.array(y_list)
+
+    #Statistical fomulas for slope (m) and y-intercept (c)
+    mean_x = np.mean(x)
+    mean_y = np.mean(y)
+    m = np.sum((x - mean_x) * (y - mean_y)) / np.sum((x - mean_x) ** 2)
+    c = mean_y - (m * mean_x)
+
+    predictions = m * x + c
+    print(f"Regression Equation: Final_Score = {m:.2f} * (Round_5_Score) + {c:.2f}")
+
+    #Plotting the scatter data and regression line
+    plt.scatter(x, y, color='blue', alpha=0.7, label="Bot Games (Actual)")
+    plt.plot(x, predictions, color='red', linewidth=2, label=f"y = {m:.2f}x + {c:.2f}")
+    plt.title("Yahtzee Score Prediction: Round 5 vs Final Score")
+    plt.xlabel("Score After Round 5")
+    plt.ylabel("Final Game Score")
+    plt.legend()
+    plt.savefig("regression_plot.png", dpi=150)
+    plt.show()
+
+#running the program
+if __name__ == '__main__':
+    generate_dataset(num_games=100)
+    run_linear_regression()

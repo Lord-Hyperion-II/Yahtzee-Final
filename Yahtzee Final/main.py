@@ -1,61 +1,56 @@
-from dice import Dice
-from scorecard import Scorecard, calculate_score
+import argparse
+import time
+from play import play_game
+from simulator import best_hold, evaluate_hold
+from game_analytics import generate_dataset, run_linear_regression
 
-def play_game():
-    dice = Dice()
-    card = Scorecard()
+def main():
+    #argument parser object
+    parser = argparse.ArgumentParser(
+        description="Yahtzee Game Engine, Parallel Monte Carlo Simulator & Score Predictor"
+    )
 
-    for round_num in range(1, 14):
-        print(f"\n--- Round {round_num} of 13 ---")
-        turn(dice, card)
+    #define the modes
+    parser.add_argument(
+        "--mode",
+        choices=['play', 'benchmark', 'analyze'],
+        default='play',
+        help="Mode to run: 'play' (Game), 'benchmark' (multiprocessing), or 'analyze' (regression)",
+    )
 
-    print("Game finished, final score\n", card.total_score())
+    #Defining the play flag to control how many bots run
+    parser.add_argument(
+        "--play",
+        type=int,
+        default=100,
+        help="Number of bot games to simulate for linear regression (default 100)",
+    )
 
-def turn(dice, card):
-    print(card.get_open_categories())
-    print("Roll 1:")
-    dice.roll()
-    print(dice.values)
+    #Parse the flag from the terminal into args
+    args = parser.parse_args()
 
-    for reroll in range(2):
-        while True:
-            print("What die values (based on positions 1-5) would you like to hold onto?" \
-            "\nType ""All"" to reroll all or ""Finish"" to assighn points")
-            hold = input().strip()
-            if hold == "exit":
-                raise SystemExit("Exiting Game...")
-            if hold.strip().lower() == "finish":
-                break
-            elif hold.strip().lower() == "all":
-                dice.roll()
-                break
-            else:
-                parts = hold.split()
-                if parts and all(x in ['1', '2', '3', '4', '5'] for x in parts):
-                    keep_indices = [int(x) -1 for x in hold.split() if x in ["1", "2", "3", "4", "5"]]
-                    dice.roll(keep_indices)
-                    break
-                else:
-                    print("Invalid input. Enter positions 1-5")
+    if args.mode == 'play':
+        play_game()
 
-        if hold.strip().lower() == "finish":
-            break
+    elif args.mode == 'benchmark':
+        test_dice = [6, 6, 2, 3, 5]
+        open_cats = ['sixes', 'three_of_a_kind', 'chance']
+        print("Hold nothin: ", evaluate_hold(test_dice, [], open_cats))
+        print("Hold two 6's: ", evaluate_hold(test_dice, [0, 1], open_cats))
+        
+        test2_dice = [4, 4, 2, 4, 6]
+        open_cats2 = ['fours', 'three_of_a_kind', 'full_house', 'chance']
+        start = time.perf_counter()
+        seq_result = best_hold(test2_dice, open_cats2, num_sims=5000, multiprocessing=False)
+        print(f"Sequential: {seq_result} in {time.perf_counter() - start:.2f}s")
+        start = time.perf_counter()
+        seq_result = best_hold(test2_dice, open_cats2, num_sims=5000, multiprocessing=True)
+        print(f"Multiprocessing: {seq_result} in {time.perf_counter() - start:.2f}s")
 
-        print(f"Roll {reroll + 2}: {dice.values}")
+    elif args.mode == 'analyze':
+        generate_dataset(num_games=args.play)
+        run_linear_regression()
 
-    assign_points(dice, card)
-
-
-def assign_points(dice, card):
-    
-    print(card.get_open_categories())
-    while True:
-        choice = input("where would you like to assign your points? ").strip().lower().replace(" ", "_")
-        try:
-            points = card.record_score(choice, dice.values)
-            print(f"Scored {points} points in {choice} \nTotal score: {card.total_score()}")
-            break
-        except ValueError as e:
-            print(e)
-
-if __name__ == "__main__": play_game()
+#Multiprocessing catch 
+if __name__ == "__main__":
+    main()

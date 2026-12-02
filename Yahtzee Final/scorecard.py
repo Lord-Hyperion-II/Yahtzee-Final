@@ -1,8 +1,9 @@
 #import counter for ease of use
 from collections import Counter
 
-#category for the scores, dice for dice
+#category for the scores, dice for dice pure rules bit making sure its valid
 def calculate_score(category, dice):
+    #builds a frequencey dictionary of dice faces
     counts = Counter(dice)
 
     if category == "ones":
@@ -56,7 +57,9 @@ def calculate_score(category, dice):
         return 0
     return 0
 
+#takes all the catagories and imposes single use catagory rules
 class Scorecard:
+    #maping all catagories to none before filled
     def __init__(self):
         self.scores = {
             "ones": None, "twos": None, "threes": None, "fours": None, "fives": None, "sixes": None,
@@ -69,7 +72,7 @@ class Scorecard:
 
     def record_score(self, category, dice):
         
-        if category in self.get_open_categories() != None:
+        if category in self.get_open_categories():
             points = calculate_score(category, dice)
             self.scores[category] = points
             return points
@@ -82,7 +85,7 @@ class Scorecard:
         bonus = 35 if num_cats_sum >= 63 else 0
         return sum(v for v in self.scores.values() if v is not None) + bonus
 
-#testing
+#testing code
 if __name__ == "__main__":
 
     print ("Sixes (expect 18): ", calculate_score("sixes", [6, 2, 6, 1, 6]))
@@ -99,4 +102,7 @@ if __name__ == "__main__":
     card.record_score("full_house", [3, 3, 5, 5, 5])
     print("Card total score (expected 25): ", card.total_score())
     print("Expected 12: ", len(card.get_open_categories()))
-    card.record_score("full_house", [2, 2, 4, 4, 4])
+    try:
+        card.record_score("full_house", [2, 2, 4, 4, 4])
+    except ValueError as err:
+        print("Cought dupicate category error as expected:", err)

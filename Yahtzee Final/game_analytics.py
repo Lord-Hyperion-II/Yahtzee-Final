@@ -3,28 +3,28 @@ from dice import Dice
 from scorecard import Scorecard, calculate_score
 from simulator import best_hold
 
-num_sims = 300
-
+#plays a full 13 round game automaticly using the monte carlo sim to choose which dice to hold on each turn
 def simulate_bot_game(num_sims = 300):
 
-    #Setup new dice bup and empty scorecard for each sim
+    #Setup new dice cup and empty scorecard for each sim
     dice = Dice()
     card = Scorecard()
     round_5_score = 0
 
+    #Standard Yahtzee is 13 rounds, one round per scorecard spot
     for round_num in range(1, 14):
         open_categories = card.get_open_categories()
-        dice.roll()
+        dice.roll() #starts the first roll of all 5 dice
 
         #Up to 2 rerolles based on the Monte Carlo sim
         for roll in range(2):
-            keep_indices, roll = best_hold(dice.values, open_categories, num_sims, multiprocessing=False)
+            keep_indices, expected = best_hold(dice.values, open_categories, num_sims, multiprocessing=False)
             if len(keep_indices) == 5:
-                break
+                break #no point rerolling 0 dice if all 5 are held
             else:
                 dice.roll(keep_indices)
 
-        #Picking open catagory that gives the most points on the final roll
+        #Picking open catagory that gives the most points on the final roll. simple and greedy, high values not smart plays
         best_play = max(open_categories, key=lambda category: calculate_score(category, dice.values))
         card.record_score(best_play, dice.values)
 
@@ -34,8 +34,10 @@ def simulate_bot_game(num_sims = 300):
 
     return round_5_score, card.total_score()
 
+#simulates bots games, saves round 5 scores and final score to dataset for the math later
 def generate_dataset(num_games=100, filename="yahtzee_data.csv"):
     #Running multiple bot games and save round 5 and final scores to .cvs file
+    #(mode w = write mode, new file/write over old file) (as f is shorhand for file saying this file is 'f') Yes I was lost
     with open(filename, mode='w', newline="") as f:
         writer = csv.writer(f)
         writer.writerow(["round_5_score", "Final_Score"])
@@ -43,6 +45,7 @@ def generate_dataset(num_games=100, filename="yahtzee_data.csv"):
             r5, final = simulate_bot_game(num_sims=300)
             writer.writerow([r5, final])
 
+#reads the CSV data and calculates linear regression using NumPy to predict final score based on round 5 score
 def run_linear_regression(filename="yahtzee_data.csv"):
     x_list, y_list = [], []
 
@@ -63,6 +66,7 @@ def run_linear_regression(filename="yahtzee_data.csv"):
     m = np.sum((x - mean_x) * (y - mean_y)) / np.sum((x - mean_x) ** 2)
     c = mean_y - (m * mean_x)
 
+    #prediction based on best fit line for 'Y'
     predictions = m * x + c
     print(f"Regression Equation: Final_Score = {m:.2f} * (Round_5_Score) + {c:.2f}")
 
@@ -75,8 +79,9 @@ def run_linear_regression(filename="yahtzee_data.csv"):
     plt.legend()
     plt.savefig("regression_plot.png", dpi=150)
     plt.show()
+    plt.figure(figsize=(8, 5))
 
-#running the program
+#running the program test / guard execution during import
 if __name__ == '__main__':
     generate_dataset(num_games=100)
     run_linear_regression()

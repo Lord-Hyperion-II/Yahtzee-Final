@@ -3,13 +3,14 @@ from scorecard import calculate_score
 from itertools import combinations
 from multiprocessing import Pool
 
+#Monte Carlo extimator. Sims rerolls and keeps and returns the average best score on open catagories
 def evaluate_hold(current_dice, keep_indices, open_categories, num_sims=5000):
+    #pulls the face value of held dice
     kept_dice = [current_dice[i] for i in keep_indices]
     dice_to_roll = 5 - len(kept_dice)
     total_score = 0
 
     for i in range(num_sims):
-        best_score = 0
         rolled = [random.randint(1, 6) for i in range(dice_to_roll)]
         sim_die_roll = kept_dice + rolled
 
@@ -18,6 +19,7 @@ def evaluate_hold(current_dice, keep_indices, open_categories, num_sims=5000):
 
     return total_score / num_sims
 
+#uses inertools combinations to generate all posible subbsets of the dice
 def get_hold_options():
     options = []
     for i in range(6):
@@ -25,19 +27,22 @@ def get_hold_options():
             options.append(list(combo))
     return options
 
+#worker processes for multiprocessing
 def _sim_run(args):
     current_dice, keep_indices, open_categories, num_sims = args
     avg_score = evaluate_hold(current_dice, keep_indices, open_categories, num_sims)
     return (keep_indices, avg_score)
 
+#evaluates all 32 combinations and returns the highest single value score
 def best_hold(current_dice, open_categories, num_sims=5000, multiprocessing=True):
     tasks = [(current_dice, keep, open_categories, num_sims) for keep in get_hold_options()]
 
-    if multiprocessing == True:
+    #makes worker processes across all cpu cores
+    if multiprocessing:
         with Pool() as pool:
             results = pool.map(_sim_run, tasks)
     else:
-            results = [_sim_run(t) for t in tasks]
+        results = [_sim_run(t) for t in tasks]
 
     return max(results, key=lambda item: item[1])
 

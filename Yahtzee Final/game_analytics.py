@@ -4,7 +4,7 @@ from scorecard import Scorecard, calculate_score
 from simulator import best_hold
 
 #plays a full 13 round game automaticly using the monte carlo sim to choose which dice to hold on each turn
-def simulate_bot_game(num_sims = 300):
+def simulate_bot_game(num_sims = 100):
 
     #Setup new dice cup and empty scorecard for each sim
     dice = Dice()
@@ -71,6 +71,7 @@ def run_linear_regression(filename="yahtzee_data.csv"):
     print(f"Regression Equation: Final_Score = {m:.2f} * (Round_5_Score) + {c:.2f}")
 
     #Plotting the scatter data and regression line
+    plt.figure(figsize=(8, 5))
     plt.scatter(x, y, color='blue', alpha=0.7, label="Bot Games (Actual)")
     plt.plot(x, predictions, color='red', linewidth=2, label=f"y = {m:.2f}x + {c:.2f}")
     plt.title("Yahtzee Score Prediction: Round 5 vs Final Score")
@@ -79,7 +80,6 @@ def run_linear_regression(filename="yahtzee_data.csv"):
     plt.legend()
     plt.savefig("regression_plot.png", dpi=150)
     plt.show()
-    plt.figure(figsize=(8, 5))
 
 #running the program test / guard execution during import
 if __name__ == '__main__':
